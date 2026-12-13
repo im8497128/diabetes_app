@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tamizaje de diabetes tipo 2 | Clínica Cruz Jiminián</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Tamizaje de diabetes tipo 2</h1>
+      <p>Clínica Cruz Jiminián, septiembre a diciembre de 2026</p>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" id="tab-eval" aria-selected="true" aria-controls="vista-eval">Nueva evaluación</button>
+      <button role="tab" id="tab-pac" aria-selected="false" aria-controls="vista-pac">Pacientes evaluados</button>
+    </nav>
+  </header>
+
+  <div id="banner-demo" class="banner" hidden>
+    Este modelo se entrenó con datos sintéticos de demostración. Antes de usarlo con pacientes,
+    entrénelo con el historial clínico real de la clínica (vea el README).
+  </div>
+
+  <main>
+    <!-- Vista: nueva evaluación -->
+    <section id="vista-eval" role="tabpanel" aria-labelledby="tab-eval" class="eval">
+      <form id="form" class="panel" novalidate>
+        <fieldset>
+          <legend>Datos generales</legend>
+          <div class="grid">
+            <label class="span2">Código del paciente (opcional)
+              <input name="codigo" type="text" maxlength="40" placeholder="Ej. CJ-0142" autocomplete="off">
+              <small>Use un código interno, no el nombre ni la cédula.</small>
+            </label>
+            <label>Edad (años)
+              <input name="edad" type="number" min="18" max="100" required>
+            </label>
+            <label>Sexo
+              <select name="sexo" required>
+                <option value="">Seleccione</option>
+                <option value="0">Femenino</option>
+                <option value="1">Masculino</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Mediciones clínicas</legend>
+          <div class="grid">
+            <label>Peso (kg)
+              <input name="peso_kg" type="number" min="20" max="400" step="0.1" required>
+            </label>
+            <label>Talla (cm)
+              <input name="talla_cm" type="number" min="100" max="250" step="0.1" required>
+            </label>
+            <label>Circunferencia de cintura (cm)
+              <input name="cintura_cm" type="number" min="50" max="200" required>
+            </label>
+            <label>Presión sistólica (mmHg)
+              <input name="presion_sistolica" type="number" min="70" max="260" required>
+            </label>
+            <label>Glucosa en ayunas (mg/dL)
+              <input name="glucosa_ayunas" type="number" min="50" max="400" required>
+            </label>
+            <div class="imc" aria-live="polite">
+              <span>IMC calculado</span>
+              <strong id="imc-valor">—</strong>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Antecedentes y hábitos</legend>
+          <div class="grid">
+            <label>Familiar directo con diabetes
+              <select name="antecedentes_familiares" required>
+                <option value="">Seleccione</option>
+                <option value="0">No</option>
+                <option value="1">Sí</option>
+              </select>
+            </label>
+            <label>Fuma actualmente
+              <select name="fuma" required>
+                <option value="">Seleccione</option>
+                <option value="0">No</option>
+                <option value="1">Sí</option>
+              </select>
+            </label>
+            <label>Días por semana con actividad física
+              <input name="actividad_dias" type="number" min="0" max="7" required>
+              <small>Al menos 30 minutos por día.</small>
+            </label>
+            <label>Bebidas azucaradas por día
+              <input name="bebidas_azucaradas" type="number" min="0" max="10" required>
+              <small>Refrescos, jugos envasados, malta.</small>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="acciones">
+          <button type="submit" class="primario">Calcular riesgo</button>
+          <button type="reset" class="secundario" id="limpiar">Limpiar formulario</button>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+      </form>
+
+      <aside id="resultado" class="panel resultado" aria-live="polite">
+        <div id="vacio" class="vacio">
+          <h2>Resultado</h2>
+          <p>Complete el formulario y presione «Calcular riesgo». Aquí verá la probabilidad estimada,
+             los factores que más influyeron y los pasos sugeridos.</p>
+        </div>
+
+        <div id="contenido" hidden>
+          <h2>Riesgo estimado</h2>
+          <p class="porcentaje"><span id="pct">0</span><small>%</small></p>
+          <p id="nivel" class="nivel"></p>
+
+          <div class="escala" aria-hidden="true">
+            <div class="zonas"><i class="z-bajo"></i><i class="z-mod"></i><i class="z-alto"></i></div>
+            <div id="marcador" class="marcador"></div>
+          </div>
+          <div class="escala-etiquetas" aria-hidden="true">
+            <span>Bajo, menos de 25 %</span><span>Moderado</span><span>Alto, 50 % o más</span>
+          </div>
+
+          <div id="avisos"></div>
+
+          <h3>Factores que más influyeron</h3>
+          <ul id="factores" class="factores"></ul>
+
+          <h3>Pasos sugeridos</h3>
+          <ul id="recomendaciones" class="lista"></ul>
+
+          <div class="acciones">
+            <button id="guardar" class="primario" type="button">Guardar en el registro</button>
+          </div>
+          <p id="guardado" class="ok" hidden>Evaluación guardada.</p>
+          <p class="nota">Herramienta de apoyo al tamizaje. No sustituye el diagnóstico ni el criterio del médico.</p>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Vista: pacientes -->
+    <section id="vista-pac" role="tabpanel" aria-labelledby="tab-pac" hidden>
+      <div class="panel">
+        <div class="pac-cabecera">
+          <h2>Pacientes evaluados</h2>
+          <a class="secundario enlace" href="/api/exportar">Descargar CSV</a>
+        </div>
+        <p id="resumen" class="resumen"></p>
+        <div class="tabla-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th><th>Código</th><th>Edad</th><th>IMC</th>
+                <th>Glucosa</th><th>Riesgo</th><th><span class="sr">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="tabla"></tbody>
+          </table>
+        </div>
+        <p id="tabla-vacia" class="vacio-tabla" hidden>
+          Todavía no hay evaluaciones guardadas. Calcule un riesgo y presione «Guardar en el registro».
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p id="pie-modelo">Cargando información del modelo…</p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
